@@ -13,7 +13,12 @@ namespace AdventureMultiplayer
     [UnityEngine.AddComponentMenu("Adventure Multiplayer/Dynamic Platform")]
     public class DynamicPlatform : Platform
     {
-        // Called by Platform.Awake — sets GameTags.Platform tag automatically.
+        [UnityEngine.SerializeField] private bool rotateRiders;
+        protected override void Awake()
+        {
+            base.Awake();
+            CacheTransform();
+        }
 
         public override void PlatformUpdate()
         {
@@ -23,26 +28,40 @@ namespace AdventureMultiplayer
 
         /// <summary>
         /// Overrides the base to move attached transforms with the platform
-        /// but NOT apply the platform's rotation delta to the player's orientation.
-        /// This prevents the player from tilting/slanting when standing on a spinning disc.
+        /// Orientation is preserved by default for spinning discs. Rocking decks
+        /// opt into rotation so the rider's capsule stays aligned with the surface.
         /// </summary>
         protected override void HandleAttachedTransforms()
         {
-            foreach (var attach in m_attachedTransforms)
+            for (int i = m_attachedTransforms.Count - 1; i >= 0; i--)
             {
+                var attach = m_attachedTransforms[i];
+                // Despawning a rider can destroy its Transform before it detaches.
+                if (attach == null)
+                {
+                    m_attachedTransforms.RemoveAt(i);
+                    continue;
+                }
                 var attachOffset   = attach.position - transform.position;
                 var positionOffset = transform.position - m_lastPosition;
                 var rotationOffset = transform.rotation * UnityEngine.Quaternion.Inverse(m_lastRotation);
                 var finalOffset    = attachOffset + positionOffset;
                 attach.position    = transform.position + rotationOffset * finalOffset;
-                // Rotation intentionally not applied — player manages its own orientation.
+                if (rotateRiders) attach.rotation = rotationOffset * attach.rotation;
             }
         }
 
         private void LateUpdate()
         {
-            HandleAttachedTransforms(); // apply position delta to standing players
-            CacheTransform();           // snapshot for next frame's delta calculation
+            SyncRiders();
+        }
+
+        // Rocking decks call this before character sweeps; LateUpdate applies
+        // only any remaining movement for other external animation drivers.
+        public void SyncRiders()
+        {
+            HandleAttachedTransforms();
+            CacheTransform();
         }
     }
 }

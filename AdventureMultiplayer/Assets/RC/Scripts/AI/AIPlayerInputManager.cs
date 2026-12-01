@@ -7,13 +7,13 @@ namespace AdventureMultiplayer
 {
     /// <summary>
     /// Replaces PlayerInputManager for AI-controlled bots.
-    /// AIBotBrain sets desiredMoveDirection and action flags each frame.
+    /// RaceBotBrain sets desiredMoveDirection and action flags each frame.
     /// Supports human-like simulation: reaction delays, direction smoothing, jitter.
     /// </summary>
     [AddComponentMenu("Adventure Multiplayer/AI Player Input Manager")]
     public class AIPlayerInputManager : PlayerInputManager
     {
-        // ── Raw inputs set by AIBotBrain ──────────────────────────────────────
+        // ── Raw inputs set by RaceBotBrain ──────────────────────────────────────
 
         [HideInInspector] public Vector3 desiredMoveDirection;
         [HideInInspector] public bool jumpQueued;
@@ -30,7 +30,7 @@ namespace AdventureMultiplayer
         [HideInInspector] public bool pickAndDropQueued;
         [HideInInspector] public bool releaseLedgeQueued;
 
-        // ── Human simulation parameters (set by AIBotBrain.ApplyDifficulty) ──
+        // ── Human simulation parameters (set by RaceBotBrain from BotSkill) ──
 
         /// <summary>Minimum seconds before a queued action actually fires.</summary>
         [HideInInspector] public float reactionTimeMin = 0f;
@@ -87,6 +87,14 @@ namespace AdventureMultiplayer
         {
             desiredMoveDirection = Vector3.zero;
             m_smoothedMoveDir    = Vector3.zero;
+        }
+
+        // Timed platform transfers must start with the input used by their
+        // trajectory check, rather than spending the flight smoothing from zero.
+        public void SetMovementImmediately(Vector3 direction)
+        {
+            desiredMoveDirection = direction;
+            m_smoothedMoveDir = direction;
         }
 
         // ── Unity lifecycle ───────────────────────────────────────────────────

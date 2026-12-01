@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using PLAYERTWO.PlatformerProject;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace AdventureMultiplayer
@@ -37,8 +36,8 @@ namespace AdventureMultiplayer
 
         private Rigidbody _rb;
 
-        // Per-player cooldown keyed by NGO OwnerClientId (0 = single-player / no NetworkObject).
-        private readonly Dictionary<ulong, float> _lastKnockbackTime = new();
+        // Each racer has its own cooldown, including bots owned by the host.
+        private readonly Dictionary<int, float> _lastKnockbackTime = new();
 
         private void Awake()
         {
@@ -130,19 +129,18 @@ namespace AdventureMultiplayer
                 return;
             }
 
-            // Per-player cooldown using NGO client ID.
+            // Network ownership is shared by the host and every server-owned bot.
             float cooldown = config?.knockbackCooldown ?? 1f;
-            var   netObj   = player.GetComponent<NetworkObject>();
-            ulong clientId = netObj != null ? netObj.OwnerClientId : 0ul;
-            _lastKnockbackTime.TryGetValue(clientId, out float lastTime);
+            int playerId = player.GetInstanceID();
+            bool hasLastHit = _lastKnockbackTime.TryGetValue(playerId, out float lastTime);
 
-            if (Time.time - lastTime < cooldown)
+            if (hasLastHit && Time.time - lastTime < cooldown)
             {
-                Debug.Log($"[ObstacleKnockback] {name} ({source}): cooldown for client {clientId} ({cooldown - (Time.time - lastTime):F2}s left) — skipped");
+                Debug.Log($"[ObstacleKnockback] {name} ({source}): cooldown for '{player.name}' ({cooldown - (Time.time - lastTime):F2}s left) — skipped");
                 return;
             }
 
-            _lastKnockbackTime[clientId] = Time.time;
+            _lastKnockbackTime[playerId] = Time.time;
 
             // Direction resolution — three paths in priority order:
             //  1. Manual override (customDirection) for obstacles like HorizontalPusher/Laser.
@@ -174,7 +172,7 @@ namespace AdventureMultiplayer
             float upwardForce  = config?.upwardForce  ?? 15f;
             int   damage       = config?.damage       ?? 1;
 
-            Debug.Log($"[ObstacleKnockback] {name} ({source}): type={obstacleType} client={clientId} dir={dir:F2} | state={player.states.current?.GetType().Name ?? "null"} | HP={player.health.current}/{player.health.max}");
+            Debug.Log($"[ObstacleKnockback] {name} ({source}): type={obstacleType} player='{player.name}' dir={dir:F2} | state={player.states.current?.GetType().Name ?? "null"} | HP={player.health.current}/{player.health.max}");
 
             if (pureKnockback)
             {

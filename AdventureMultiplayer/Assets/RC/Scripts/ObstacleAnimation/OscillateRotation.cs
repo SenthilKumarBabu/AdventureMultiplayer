@@ -15,7 +15,7 @@ namespace ithappy.rc
     /// planks read as "half up, half down" once <see cref="phaseOffset01"/> is
     /// staggered.
     /// </summary>
-    public class OscillateRotation : MonoBehaviour
+    public class OscillateRotation : MonoBehaviour, IPredictableMotion
     {
         [Tooltip("Local axis to rock around. Normalised at runtime.")]
         public Vector3 rotationAxis = Vector3.right;
@@ -60,8 +60,11 @@ namespace ithappy.rc
         // transform path, unchanged.
         private Rigidbody m_rb;
 
+        private bool started;
+
         void Start()
         {
+            started = true;
             m_rb = GetComponent<Rigidbody>();
             startRotation = transform.localRotation;
 
@@ -86,6 +89,16 @@ namespace ithappy.rc
             // (a raised cosine). phaseOffset01 0.5 puts a second copy at the far
             // end of its swing when this one is at the near end.
             return (1f - Mathf.Cos(phase)) * 0.5f * rotationAngle;
+        }
+
+        // The swing angle is a pure function of time, so the future pose is exact
+        // (assuming the parent itself isn't moving).
+        public void PredictPose(float secondsAhead, out Vector3 position, out Quaternion rotation)
+        {
+            position = transform.position;
+            if (!started) { rotation = transform.rotation; return; }
+            Quaternion local = startRotation * Quaternion.AngleAxis(CurrentAngle(Time.time + secondsAhead), rotationAxis);
+            rotation = transform.parent != null ? transform.parent.rotation * local : local;
         }
 
         void Update()

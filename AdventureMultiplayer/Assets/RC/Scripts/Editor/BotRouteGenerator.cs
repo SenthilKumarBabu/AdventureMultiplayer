@@ -126,6 +126,87 @@ namespace AdventureMultiplayer
             finally { DestroyImmediate(gen); }
         }
 
+        /// <summary>Regenerates the open scene's routes with no dialogs and saves the scene (for MCP / automation).</summary>
+        [MenuItem("Tools/RC/Bot Route/Regenerate Routes And Save (No Dialog)")]
+        private static void RegenerateAndSave()
+        {
+            string msg = GenerateInScene();
+            if (msg == null) { Debug.LogError("[BotRouteGenerator] Regenerate failed — see log above."); return; }
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[BotRouteGenerator] Saved '{scene.path}'.");
+        }
+
+        /// <summary>
+        /// Builds the scan grid and walks the straight line from the first bot spawn to the first
+        /// checkpoint cell by cell, logging the surfaces the scan kept in each cell and whether the
+        /// generator can step from one to the next — i.e. exactly where the graph is disconnected.
+        /// </summary>
+        [MenuItem("Tools/RC/Bot Route/Diagnose Spawn To First Checkpoint Line")]
+        private static void DiagnoseStartLine()
+        {
+            var gen = CreateInstance<BotRouteGenerator>();
+            try { Debug.Log(gen.DiagnoseLine()); }
+            finally { gen.RestoreSwings(); gen.DestroyScanProxies(); DestroyImmediate(gen); }
+        }
+
+        private string DiagnoseLine()
+        {
+            var rm = FindFirstObjectByType<RaceManager>();
+            if (rm == null || rm.Checkpoints == null || rm.Checkpoints.Length == 0 || !TryGetStart(out Vector3 start))
+                return "[BotRouteGenerator] Diagnose: needs a RaceManager with checkpoints and a BotSpawner.";
+            var goals = new List<RaceCheckpoint>();
+            foreach (var cp in rm.Checkpoints) if (cp != null) goals.Add(cp);
+            BuildGrid(start, goals);
+
+            var col = goals[0].GetComponent<Collider>();
+            Vector3 end = col != null ? col.bounds.center : goals[0].transform.position;
+            var sb = new System.Text.StringBuilder($"[BotRouteGenerator] Line {start:F1} → {end:F1} (cell {cellSize} m)\n");
+
+            int prev = NearestNode(start);
+            int lastCx = -1, lastCz = -1;
+            float len = Vector3.Distance(new Vector3(start.x, 0, start.z), new Vector3(end.x, 0, end.z));
+            for (float d = 0f; d <= len; d += cellSize * 0.5f)
+            {
+                Vector3 p = Vector3.Lerp(start, end, d / len);
+                int cx = Mathf.RoundToInt((p.x - m_origin.x) / cellSize), cz = Mathf.RoundToInt((p.z - m_origin.z) / cellSize);
+                if ((cx == lastCx && cz == lastCz) || !InGrid(cx, cz)) continue;
+                lastCx = cx; lastCz = cz;
+
+                var layersTxt = new System.Text.StringBuilder();
+                int b = CellIndex(cx, cz) * k_maxLayers;
+                for (int k = 0; k < k_maxLayers && m_cells[b + k] >= 0; k++)
+                {
+                    var n = m_nodes[m_cells[b + k]];
+                    layersTxt.Append($"y{n.p.y:F1}{(n.hazard ? " HAZ" : "")}{(Standable(n) ? "" : " UNSTANDABLE")} e{n.edgeDist}  ");
+                }
+                if (layersTxt.Length == 0) layersTxt.Append("NO SURFACE KEPT");
+
+                string link = "-";
+                if (prev >= 0)
+                {
+                    var pn = m_nodes[prev];
+                    int walk = FindSurface(cx, cz, pn.p.y, -1.5f, maxStepUp);
+                    if (walk >= 0)
+                    {
+                        bool c1 = ClearBetween(pn.p, m_nodes[walk].p, 0.7f), c2 = ClearBetween(pn.p, m_nodes[walk].p, 1.4f);
+                        link = c1 && c2 ? $"walk ok → y{m_nodes[walk].p.y:F1}" : $"walk BLOCKED (clear 0.7={c1}, 1.4={c2})";
+                        if (c1 && c2) prev = walk;
+                    }
+                    else
+                    {
+                        int drop = FindSurface(cx, cz, pn.p.y, -maxDrop, -1.5f);
+                        link = drop >= 0 ? $"no walk; drop to y{m_nodes[drop].p.y:F1} clearFall={ClearFall(pn.p.y, m_nodes[drop].p)}"
+                                         : $"no walk/drop from y{pn.p.y:F1} (step limits -1.5..+{maxStepUp})";
+                        if (drop >= 0) prev = drop;
+                    }
+                }
+                sb.AppendLine($"  {d,5:F1} m  cell({cx},{cz})  {layersTxt}| {link}");
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Generates and writes BotRoute_A/B/C into the open scene without dialogs.</summary>
         public static string GenerateInScene()
         {
@@ -345,9 +426,10 @@ namespace AdventureMultiplayer
                 if (y < m_killY + 0.3f) continue;
                 var hc = Orig(h.collider);
                 if (hc.GetComponentInParent<Player>() != null) continue;
+                if (BotRouteBridgeTools.IsBridgeRope(hc)) continue;
                 int swing = m_swingOf.TryGetValue(hc, out int si) ? si : -1;
                 if (onlySwing >= 0 && swing != onlySwing) continue;
-                bool pad = RaceBotBrain.IsBouncePlatform(hc);
+                bool pad = BotWorld.IsBouncePlatform(hc);
                 if (!pad && swing < 0 && IsHazard(hc)) continue;
 
                 bool dup = false;
@@ -359,7 +441,7 @@ namespace AdventureMultiplayer
                     int n = m_cells[baseIdx + k];
                     if (n >= 0 && Mathf.Abs(m_nodes[n].p.y - y) < 0.4f) dup = true;
                 }
-                bool platform = swing < 0 && RaceBotBrain.IsRideablePlatform(hc);
+                bool platform = swing < 0 && BotWorld.IsRideablePlatform(hc);
                 float rim = 0f;
                 if (platform)
                 {
@@ -418,7 +500,7 @@ namespace AdventureMultiplayer
                                      pivot = mb.transform.position, axis = worldAxis };
                 foreach (var c in mb.GetComponentsInChildren<Collider>())
                 {
-                    if (!c.enabled || c.isTrigger || RaceBotBrain.FindObstacleKnockback(c) != null) continue;
+                    if (!c.enabled || c.isTrigger || BotWorld.FindObstacleKnockback(c) != null) continue;
                     if (m_swingOf.ContainsKey(c)) continue;
                     sw.cols.Add(c);
                 }
@@ -547,8 +629,8 @@ namespace AdventureMultiplayer
         {
             col = Orig(col);
             if (m_hazardCache.TryGetValue(col, out bool v)) return v;
-            v = !RaceBotBrain.IsRideablePlatform(col) && !RaceBotBrain.IsWalkableLog(col)
-                && (RaceBotBrain.IsTimedHazard(col) || RaceBotBrain.FindObstacleKnockback(col) != null
+            v = !BotWorld.IsRideablePlatform(col) && !BotWorld.IsWalkableLog(col)
+                && (BotWorld.IsTimedHazard(col) || BotWorld.FindObstacleKnockback(col) != null
                     || col.GetComponentInParent<Hazard>() != null);
             m_hazardCache[col] = v;
             return v;
@@ -627,6 +709,35 @@ namespace AdventureMultiplayer
             return best;
         }
 
+        // Solid, non-hazard ground just under the midpoint of a two-cell step: a crease, not a gap.
+        private bool GroundUnderMiddle(Vector3 a, Vector3 b)
+        {
+            Vector3 mid = (a + b) * 0.5f;
+            if (!Physics.Raycast(mid + Vector3.up * 1f, Vector3.down, out RaycastHit hit, 2.5f, layers, QueryTriggerInteraction.Ignore))
+                return false;
+            var c = Orig(hit.collider);
+            return c.GetComponentInParent<Player>() == null && !IsHazard(c) && hit.point.y > m_killY + 0.3f;
+        }
+
+        // Nothing solid between the ledge height and the landing straight below it. Without this,
+        // a cell whose top surface was rejected (a gate pillar stands on it) kept only the ground
+        // UNDER the island, and routes "dropped" through the island floor at the L1 start gate.
+        private bool ClearFall(float fromY, Vector3 landing)
+        {
+            Vector3 top = new Vector3(landing.x, fromY + 0.5f, landing.z);
+            Vector3 bottom = landing + Vector3.up * 0.3f;
+            if (top.y <= bottom.y) return true;
+            // A thin ray, not a sphere: the landing cell sits right beside the cliff face.
+            var hits = Physics.RaycastAll(top, Vector3.down, top.y - bottom.y, layers, QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                var c = Orig(h.collider);
+                if (c.GetComponentInParent<Player>() != null || IsHazard(c) || IsSwing(c)) continue;
+                return false;
+            }
+            return true;
+        }
+
         private bool ClearBetween(Vector3 a, Vector3 b, float h)
         {
             if (!Physics.Linecast(a + Vector3.up * h, b + Vector3.up * h, out RaycastHit hit, layers, QueryTriggerInteraction.Ignore))
@@ -693,8 +804,11 @@ namespace AdventureMultiplayer
                         // static ground or near the pivot instead.
                         if (cn.swing >= 0) mult += 4f + 3f * cn.axisDist;
                     }
-                    if (nn.edgeDist < 4) mult += (4 - nn.edgeDist) * 0.8f;
-                    if (routeIdx > 0 && used.Contains(nb)) mult += 1.5f;
+                    // Narrow ground and lane spread are mild preferences, not reasons to detour:
+                    // at 0.8 / 1.5 they pushed every route off the straight slope at the L1 start
+                    // and out to the corners. The runtime bot spreads across lanes on its own.
+                    if (nn.edgeDist < 4) mult += (4 - nn.edgeDist) * 0.4f;
+                    if (routeIdx > 0 && used.Contains(nb)) mult += 0.3f;
                     float ng = g[cur] + cost * mult;
                     if (ng >= g[nb]) return;
                     g[nb] = ng; from[nb] = cur; how[nb] = mv;
@@ -706,7 +820,9 @@ namespace AdventureMultiplayer
                     int nx = cn.cx + k_dx[d], nz = cn.cz + k_dz[d];
                     float step = cellSize * (d < 4 ? 1f : 1.4142f);
 
-                    int walk = FindSurface(nx, nz, cn.p.y, -1f, maxStepUp);
+                    // Down 1.5 m per cell still walks: the lip at the top of a slope is often one
+                    // steep cell the scan skips, and treating it as a "drop" ledge cost it the route.
+                    int walk = FindSurface(nx, nz, cn.p.y, -1.5f, maxStepUp);
                     // A disc rim is ground the bot must not stand on — jump over it instead.
                     if (walk >= 0 && Standable(m_nodes[walk]))
                     {
@@ -715,9 +831,25 @@ namespace AdventureMultiplayer
                         continue; // ground continues — no need to jump or drop in this direction
                     }
 
+                    // A slope's top lip and bottom kink are single creased cells the scan rejects
+                    // (too steep, or the player capsule clips the slope itself). Walk across one
+                    // missing cell when there is solid ground under the middle — otherwise every
+                    // slope reads as a cliff and routes leap off the side instead (L1 start).
+                    int nx2 = cn.cx + k_dx[d] * 2, nz2 = cn.cz + k_dz[d] * 2;
+                    int walk2 = FindSurface(nx2, nz2, cn.p.y, -3f, maxStepUp * 2f);
+                    if (walk2 >= 0 && Standable(m_nodes[walk2]) && GroundUnderMiddle(cn.p, m_nodes[walk2].p)
+                        && ClearBetween(cn.p, m_nodes[walk2].p, 0.7f) && ClearBetween(cn.p, m_nodes[walk2].p, 1.4f))
+                    {
+                        Relax(walk2, step * 2f, Move.Walk);
+                        continue;
+                    }
+
                     int drop = FindSurface(nx, nz, cn.p.y, -maxDrop, -1f);
-                    if (drop >= 0 && ClearBetween(cn.p, m_nodes[drop].p + Vector3.up * (cn.p.y - m_nodes[drop].p.y), 0.7f))
-                        Relax(drop, step + 1f, Move.Drop);
+                    // Dropping off a ledge costs per metre of height, so a walkable slope beside
+                    // it wins (L1 start: routes leapt off the 5 m cliff next to the slope).
+                    if (drop >= 0 && ClearBetween(cn.p, m_nodes[drop].p + Vector3.up * (cn.p.y - m_nodes[drop].p.y), 0.7f)
+                        && ClearFall(cn.p.y, m_nodes[drop].p))
+                        Relax(drop, step + 1f + 2.5f * (cn.p.y - m_nodes[drop].p.y), Move.Drop);
 
                     // Gap in this direction → try a running jump across it. Prefer landing at
                     // about the same height (the far side of the gap) over the first lower
@@ -730,7 +862,9 @@ namespace AdventureMultiplayer
                         if (!InGrid(jx, jz)) break;
                         float dist = k * step;
                         if (dist > maxJumpDist) break;
-                        int land = FindSurface(jx, jz, cn.p.y, -1.5f, 1.0f);
+                        // Up to 1.8 m higher: every character's jump peaks at 2.4 m or more (Bolt is
+                        // lowest), and L2 has a 1.7 m ledge that blocked the whole route at +1.0.
+                        int land = FindSurface(jx, jz, cn.p.y, -1.5f, 1.8f);
                         if (land >= 0 && !Standable(m_nodes[land])) continue; // disc rim — land further in
                         if (land < 0)
                         {
@@ -746,8 +880,9 @@ namespace AdventureMultiplayer
                         jumped = true;
                         break;
                     }
-                    if (!jumped && lower >= 0 && Standable(m_nodes[lower]) && ClearBetween(cn.p, m_nodes[lower].p, 1.2f))
-                        Relax(lower, lowerDist * 1.3f + 4f + NarrowLandingCost(m_nodes[lower]), Move.Jump);
+                    if (!jumped && lower >= 0 && Standable(m_nodes[lower]) && ClearBetween(cn.p, m_nodes[lower].p, 1.2f)
+                        && ClearFall(cn.p.y, m_nodes[lower].p))
+                        Relax(lower, lowerDist * 1.3f + 4f + 2.5f * (cn.p.y - m_nodes[lower].p.y) + NarrowLandingCost(m_nodes[lower]), Move.Jump);
                 }
 
                 // Designer jump line (BotObstacleHint jumpFrom → jumpTo) near this node.
@@ -810,7 +945,7 @@ namespace AdventureMultiplayer
                 var o = Orig(c);
                 if (!seen.Add(o)) continue;
                 sb.AppendLine($"    {Path(o.transform)} [{o.GetType().Name}] bounds={o.bounds.min:F1}..{o.bounds.max:F1} " +
-                              $"hazard={IsHazard(o)} pad={RaceBotBrain.IsBouncePlatform(o)} platform={RaceBotBrain.IsRideablePlatform(o)}" +
+                              $"hazard={IsHazard(o)} pad={BotWorld.IsBouncePlatform(o)} platform={BotWorld.IsRideablePlatform(o)}" +
                               (o is MeshCollider mc && mc.sharedMesh == null ? " EMPTY-MESH" : ""));
             }
 
@@ -939,6 +1074,7 @@ namespace AdventureMultiplayer
                     }
                 }
                 BotRouteTools.Rename(go.transform);
+                BotRouteBridgeTools.ConstrainToDeck(go.GetComponent<BotRoute>());
             }
 
             EditorSceneManager.MarkSceneDirty(parent.scene);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ithappy;
 using PLAYERTWO.PlatformerProject;
 using UnityEngine;
@@ -5,8 +6,8 @@ using UnityEngine;
 namespace AdventureMultiplayer
 {
     /// <summary>
-    /// Reads the RotationScript on this log and applies the resulting tangential
-    /// surface velocity to any player grounded on it, pushing them off naturally.
+    /// Reads the RotationScript on this log and applies a continuous tangential
+    /// force to every grounded rider, pushing them off naturally.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     [RequireComponent(typeof(RotationScript))]
@@ -18,6 +19,7 @@ namespace AdventureMultiplayer
 
         private Collider _myCollider;
         private RotationScript _rotationScript;
+        private readonly HashSet<Player> _pushedPlayers = new();
 
         private void Awake()
         {
@@ -30,6 +32,7 @@ namespace AdventureMultiplayer
             var center = _myCollider.bounds.center;
             float searchRadius = detectionRadius + _myCollider.bounds.extents.y + 1.5f;
             var hits = Physics.OverlapSphere(center, searchRadius, ~0, QueryTriggerInteraction.Ignore);
+            _pushedPlayers.Clear();
 
             foreach (var col in hits)
             {
@@ -42,9 +45,10 @@ namespace AdventureMultiplayer
                 bool onThisLog = groundCol != null &&
                     (groundCol == _myCollider || groundCol.transform.IsChildOf(transform));
                 if (!onThisLog) continue;
+                // Racers have several colliders; apply the force once to every rider.
+                if (!_pushedPlayers.Add(player)) continue;
 
                 ApplyRotationPush(player);
-                break;
             }
         }
 
@@ -63,7 +67,9 @@ namespace AdventureMultiplayer
             var tangential = Vector3.Cross(omega, r) * pushMultiplier;
 
             // Add rotation push on top of player's own input — don't wipe input direction.
-            player.lateralVelocity += new Vector3(tangential.x, 0f, tangential.z);
+            // This is a continuous force. Adding the full surface velocity each Update
+            // compounds the push with frame rate and overwhelms the player's steering.
+            player.lateralVelocity += new Vector3(tangential.x, 0f, tangential.z) * Time.deltaTime;
         }
     }
 }

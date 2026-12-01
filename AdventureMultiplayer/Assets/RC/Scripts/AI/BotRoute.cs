@@ -86,6 +86,7 @@ namespace AdventureMultiplayer
             BotWaypoint.Action.Jump       => new Color(1f, 0.3f, 0.2f),
             BotWaypoint.Action.DoubleJump => new Color(1f, 0.2f, 0.8f),
             BotWaypoint.Action.Wait       => new Color(0.3f, 0.6f, 1f),
+            BotWaypoint.Action.Bounce     => new Color(1f, 0.4f, 0.9f),
             _                             => new Color(0.2f, 1f, 0.4f),
         };
 

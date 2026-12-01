@@ -50,8 +50,12 @@ namespace AdventureMultiplayer
 
         private void Start()
         {
-            _characterIndex = CharacterPicker.Instance != null
-                ? CharacterPicker.Instance.LocalSelectedIndex : 0;
+            // A bot is not the local player: its character is the one BotSpawner registered
+            // for its BotId, not the host's own pick (which disabled the wrong ability).
+            var bot = GetComponent<RaceBotBrain>();
+            _characterIndex = CharacterPicker.Instance == null ? 0
+                : bot != null ? CharacterPicker.Instance.GetSelection(bot.BotId)
+                : CharacterPicker.Instance.LocalSelectedIndex;
 
             // Build a no-mana stats clone with the ability flag disabled
             _noManaStats = Object.Instantiate(_statsManager.stats[0]);

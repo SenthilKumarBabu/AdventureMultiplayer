@@ -849,6 +849,7 @@ GameObject:
   - component: {fileID: 9218200796089741906}
   - component: {fileID: 9218200796089741907}
   - component: {fileID: 9218200796089741908}
+  - component: {fileID: 3057070238898440464}
   m_Layer: 0
   m_Name: LilyBot
   m_TagString: Untagged
@@ -941,7 +942,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   stats:
-  - {fileID: 11400000, guid: 00bcb4afab4c5b64b839b19378747f53, type: 2}
+  - {fileID: 11400000, guid: 3e3afeae79af8ea428f61358d39d753e, type: 2}
 --- !u!114 &6650432633027884457
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1499,6 +1500,23 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::AdventureMultiplayer.SlipEffect
   slideSpeed: 10
+--- !u!114 &3057070238898440464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6650432633027884458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c235daf3e967b1b4bbeef2ee0eca5d2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AdventureMultiplayer.ManaSystem
+  _maxMana: 100
+  _minMana: 50
+  _regenRate: 20
+  _regenDelay: 1.5
+  _drainRate: 35
 --- !u!1 &7103543676289522692
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,11 +12,13 @@ namespace AdventureMultiplayer
     ///   Wait       — stop here until the hazard zone ahead is clear (or, with
     ///                <see cref="waitFor"/> = Footing, until the next waypoint's moving
     ///                ground — a swinging plank — is lined up), then go.
+    ///   Bounce     — land on the assigned spring surface and use its launch toward the next point.
     /// </summary>
     [AddComponentMenu("Adventure Multiplayer/AI/Bot Waypoint")]
     public class BotWaypoint : MonoBehaviour
     {
-        public enum Action { Walk, Careful, Jump, DoubleJump, Wait }
+        // Append values to preserve existing scene serialization.
+        public enum Action { Walk, Careful, Jump, DoubleJump, Wait, Bounce }
 
         /// <summary>What a Wait waypoint waits for.</summary>
         public enum WaitFor
@@ -32,6 +34,14 @@ namespace AdventureMultiplayer
 
         [Tooltip("Total side-to-side spread of bots on the way TO this waypoint. 0 = single file.")]
         [SerializeField] public float laneWidth = 2f;
+
+        [Header("Bounce only")]
+        [Tooltip("Land on this launch surface, then ride its automatic bounce toward the next waypoint.")]
+        public Collider bounceSurface;
+
+        [Header("Moving landing surface")]
+        [SerializeField] private Collider footingSurface;
+        public Collider FootingSurface => footingSurface;
 
         [Header("Wait only")]
         [SerializeField] public WaitFor waitFor = WaitFor.HazardClear;

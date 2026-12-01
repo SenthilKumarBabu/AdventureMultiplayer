@@ -10,7 +10,7 @@ namespace ithappy.rc
     /// position). Motion is a smooth sine so it eases at both turnaround points
     /// and never overshoots the range.
     /// </summary>
-    public class OscillatePosition : MonoBehaviour
+    public class OscillatePosition : MonoBehaviour, IPredictableMotion
     {
         [Tooltip("Direction to slide along. Normalised at runtime. World-space " +
                  "unless Local Space is ticked, in which case it's this " +
@@ -42,20 +42,36 @@ namespace ithappy.rc
 
         private Vector3 startPosition;
         private float phaseOffset;
+        private bool started;
 
         void Start()
         {
+            started = true;
             startPosition = localSpace ? transform.localPosition : transform.position;
             phaseOffset = phaseOffset01 * Mathf.Max(0.01f, duration);
             if (useRandomDelay) phaseOffset += Random.Range(0f, maxRandomDelay);
         }
 
-        void Update()
+        private Vector3 OffsetAt(float time)
         {
             float period = Mathf.Max(0.01f, duration);
-            float t = (Time.time + phaseOffset) / period;
+            float t = (time + phaseOffset) / period;
             float offset = Mathf.Sin(t * Mathf.PI * 2f) * (moveDistance * 0.5f);
-            Vector3 delta = moveAxis.normalized * offset;
+            return moveAxis.normalized * offset;
+        }
+
+        // The slide offset is a pure function of time, so the future position is exact.
+        public void PredictPose(float secondsAhead, out Vector3 position, out Quaternion rotation)
+        {
+            rotation = transform.rotation;
+            if (!started) { position = transform.position; return; }
+            Vector3 p = startPosition + OffsetAt(Time.time + secondsAhead);
+            position = localSpace && transform.parent != null ? transform.parent.TransformPoint(p) : p;
+        }
+
+        void Update()
+        {
+            Vector3 delta = OffsetAt(Time.time);
 
             if (localSpace)
                 transform.localPosition = startPosition + delta;

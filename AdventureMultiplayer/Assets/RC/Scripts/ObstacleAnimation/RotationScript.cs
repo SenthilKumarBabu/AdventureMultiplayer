@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ithappy.rc
 {
-    public class RotationScript : MonoBehaviour
+    public class RotationScript : MonoBehaviour, IPredictableMotion
     {
         public enum RotationAxis
         {
@@ -54,6 +54,13 @@ namespace ithappy.rc
                 case RotationAxis.Z: return Vector3.forward;
                 default:             return Vector3.up;
             }
+        }
+
+        // Constant spin about a local axis: the future pose is the current one turned further.
+        public void PredictPose(float secondsAhead, out Vector3 position, out Quaternion rotation)
+        {
+            position = transform.position;
+            rotation = transform.rotation * Quaternion.AngleAxis(rotationSpeed * m_dir * secondsAhead, Axis());
         }
 
         void Update()

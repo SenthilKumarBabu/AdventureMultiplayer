@@ -121,6 +121,9 @@ namespace AdventureMultiplayer
             Vector3 spot = m_respawnPoint + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.5f;
             m_player.SetRespawn(spot, Quaternion.identity);
             m_player.Respawn();
+            // A nearby checkpoint reset may be below the bot's teleport-distance
+            // threshold. Its old jump/approach must never survive the respawn.
+            GetComponent<RaceBotBrain>()?.OnRespawned();
             m_respawnProtectionUntil = Time.time + respawnProtectionDuration;
 
             // player.Respawn() restores health locally. Tell the server so the NetworkVariable

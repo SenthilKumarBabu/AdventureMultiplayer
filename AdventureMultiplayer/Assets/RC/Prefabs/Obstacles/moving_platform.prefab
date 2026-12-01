@@ -265,6 +265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88af59b8b895b6a4aa5a4df83cf21021, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AdventureMultiplayer.DynamicPlatform
+  rotateRiders: 0
 --- !u!114 &2576702862342787047
 MonoBehaviour:
   m_ObjectHideFlags: 0

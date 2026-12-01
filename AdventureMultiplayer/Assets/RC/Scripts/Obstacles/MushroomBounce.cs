@@ -15,6 +15,7 @@ namespace AdventureMultiplayer
     public class MushroomBounce : MonoBehaviour, IEntityContact
     {
         [SerializeField] private float bounceForce = 15f;
+        public float BounceForce => bounceForce;
 
         public void OnEntityContact(Entity entity)
         {
@@ -28,6 +29,7 @@ namespace AdventureMultiplayer
 
             player.verticalVelocity = Vector3.up * bounceForce;
             player.states.Change<FallPlayerState>();
+            player.GetComponent<RaceBotBrain>()?.OnBounceLaunch(GetComponent<Collider>());
 
             Debug.Log($"[MushroomBounce] Launched '{player.name}' with force {bounceForce}");
         }

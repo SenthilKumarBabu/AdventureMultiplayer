@@ -221,7 +221,9 @@ namespace AdventureMultiplayer
             }
             entry.Finished          = true;
             entry.FinishOrder       = ++m_finishCounter;
-            entry.FinishTimeSeconds = Time.time - m_raceStartTime;
+            // Use the same clock as RaceTimerHUD, including across long frames.
+            entry.FinishTimeSeconds = Mathf.Max(0f,
+                (float)(NetworkManager.Singleton.ServerTime.Time - RaceStartServerTime.Value));
             RaceEntries[idx]        = entry;
             m_serverFinishedClients.Add(clientId);
             m_serverFinishTimes[clientId]  = entry.FinishTimeSeconds;
@@ -255,6 +257,23 @@ namespace AdventureMultiplayer
             }
 
             CheckAllFinished();
+            // Commit the result before removing the racer from play. Active
+            // state is not replicated by NGO, so update every peer explicitly.
+            var finishedPlayer = GetPlayerTransform(clientId);
+            if (finishedPlayer != null)
+            {
+                var networkObject = finishedPlayer.GetComponent<NetworkObject>();
+                if (networkObject != null && networkObject.IsSpawned)
+                    DeactivateFinishedPlayerClientRpc(new NetworkObjectReference(networkObject));
+                finishedPlayer.gameObject.SetActive(false);
+            }
+        }
+
+        [ClientRpc]
+        private void DeactivateFinishedPlayerClientRpc(NetworkObjectReference playerReference)
+        {
+            if (playerReference.TryGet(out NetworkObject player))
+                player.gameObject.SetActive(false);
         }
 
         private void CheckAllFinished()

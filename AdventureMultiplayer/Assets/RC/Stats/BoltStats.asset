@@ -25,7 +25,7 @@ MonoBehaviour:
   decelerationToTopSpeed: 10
   friction: 28
   minTopSpeed: 2
-  topSpeed: 7
+  topSpeed: 6.25
   turningDrag: 42
   airAcceleration: 32
   airTurningDrag: 90
@@ -38,13 +38,13 @@ MonoBehaviour:
   canRun: 1
   canRunOnAir: 1
   runningAcceleration: 18
-  runningTopSpeed: 9
+  runningTopSpeed: 7.5
   runningTurningDrag: 14
   canJump: 1
   jumpOnNormalDirection: 0
   multiJumps: 1
   coyoteJumpThreshold: 0.15
-  maxJumpHeight: 13.5
+  maxJumpHeight: 15
   minJumpHeight: 8.25
   canPickUp: 0
   canPickUpOnAir: 0

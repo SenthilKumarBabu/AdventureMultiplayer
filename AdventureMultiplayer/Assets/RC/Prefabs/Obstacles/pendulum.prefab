@@ -66,7 +66,7 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: a90c136cecad1bf41a6c2ee59dca817e,
         type: 3}
       propertyPath: m_Name
-      value: obstacle_11_001
+      value: pendulum
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -191,11 +191,19 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7272019836330756401, guid: 64c51950b4ff74d49b8c706c375be90c,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7044800211528206815}
+      addedObject: {fileID: 2017473862329113840}
     - targetCorrespondingSourceObject: {fileID: 7272019836330756401, guid: 64c51950b4ff74d49b8c706c375be90c,
         type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2017473862329113840}
+      addedObject: {fileID: 4073021021552735814}
+    - targetCorrespondingSourceObject: {fileID: 7272019836330756401, guid: 64c51950b4ff74d49b8c706c375be90c,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7524404755903271098}
+    - targetCorrespondingSourceObject: {fileID: 7272019836330756401, guid: 64c51950b4ff74d49b8c706c375be90c,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1819961919565432003}
   m_SourcePrefab: {fileID: 100100000, guid: 64c51950b4ff74d49b8c706c375be90c, type: 3}
 --- !u!1 &2851604629545064463 stripped
 GameObject:
@@ -203,28 +211,6 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 4862067693214388542}
   m_PrefabAsset: {fileID: 0}
---- !u!64 &7044800211528206815
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2851604629545064463}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 845897280477713161, guid: dbf23377e38a44a4ba0bfe00b0c4a12a, type: 3}
 --- !u!114 &2017473862329113840
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -242,6 +228,53 @@ MonoBehaviour:
   duration: 1.5
   useRandomDelay: 1
   maxRandomDelay: 0.5
+--- !u!114 &4073021021552735814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2851604629545064463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88af59b8b895b6a4aa5a4df83cf21021, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AdventureMultiplayer.DynamicPlatform
+  rotateRiders: 1
+--- !u!114 &7524404755903271098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2851604629545064463}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f91343bcec5131e429a3c9f73327f9c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AdventureMultiplayer.BotPlankMotion
+  source: {fileID: 2017473862329113840}
+--- !u!65 &1819961919565432003
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2851604629545064463}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 10, y: 0.20000072, z: 5.000003}
+  m_Center: {x: 0.000004529953, y: 0.0000011473894, z: -0.000006556511}
 --- !u!4 &3231684446660117173 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8043630349972312971, guid: 64c51950b4ff74d49b8c706c375be90c,

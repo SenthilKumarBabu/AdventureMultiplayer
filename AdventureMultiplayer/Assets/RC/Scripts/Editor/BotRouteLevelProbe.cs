@@ -200,11 +200,11 @@ namespace AdventureMultiplayer
         private static string Classify(Collider c)
         {
             var tags = new List<string>();
-            if (RaceBotBrain.IsBouncePlatform(c))     tags.Add("PAD");
-            if (RaceBotBrain.IsRideablePlatform(c))   tags.Add("PLATFORM");
-            if (RaceBotBrain.IsWalkableLog(c))        tags.Add("LOG");
-            if (RaceBotBrain.IsTimedHazard(c))        tags.Add("TIMED");
-            if (RaceBotBrain.FindObstacleKnockback(c) != null) tags.Add("KNOCK");
+            if (BotWorld.IsBouncePlatform(c))     tags.Add("PAD");
+            if (BotWorld.IsRideablePlatform(c))   tags.Add("PLATFORM");
+            if (BotWorld.IsWalkableLog(c))        tags.Add("LOG");
+            if (BotWorld.IsTimedHazard(c))        tags.Add("TIMED");
+            if (BotWorld.FindObstacleKnockback(c) != null) tags.Add("KNOCK");
             if (c.GetComponentInParent<Hazard>() != null)      tags.Add("HAZARD");
             foreach (var mb in c.GetComponentsInParent<MonoBehaviour>())
                 if (mb != null && (mb.GetType().Name.Contains("Rotat") || mb.GetType().Name.Contains("Oscillat")))

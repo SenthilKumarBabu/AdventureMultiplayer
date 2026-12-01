@@ -42,6 +42,9 @@ namespace AdventureMultiplayer
         /// <summary>Whether this box currently has a power-up to give (not hidden/on cooldown).</summary>
         public bool IsActive => m_Active.Value;
 
+        /// <summary>Steer through the pickup trigger, even when the visual's origin is offset.</summary>
+        public Vector3 CollectionPoint => boxCollider != null ? boxCollider.bounds.center : transform.position;
+
         /// <summary>
         /// Every spawned box in the scene, server + client. Lets bot AI (RaceBotBrain) find
         /// nearby boxes to steer toward without an expensive scene-wide search every frame.

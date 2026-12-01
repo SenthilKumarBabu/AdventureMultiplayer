@@ -38,7 +38,7 @@ namespace AdventureMultiplayer
                 }
             }
 
-            // Auto-find aiBot: a Player WITH AIPlayerInputManager (avoids AIBotBrain type dependency).
+            // Auto-find aiBot: a Player WITH AIPlayerInputManager (no dependency on a specific brain type).
             if (aiBot == null)
             {
                 foreach (var p in FindObjectsByType<Player>(
